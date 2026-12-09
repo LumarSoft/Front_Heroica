@@ -1,0 +1,113 @@
+'use client'
+import { useCallback, useEffect, useState } from 'react'
+import { toast } from 'sonner'
+import { apiFetch } from '@/lib/api'
+import { API_ENDPOINTS } from '@/lib/config'
+import { openArchivo } from '@/lib/document-url'
+import { downloadBlob, toDateOnly } from '@/lib/downloadBlob'
+import type { ApiRespuesta, CierreCaja, SucursalOpcion } from '@/lib/types'
+
+export interface FiltroCierres {
+  desde: string
+  hasta: string
+  sucursalId: string
+}
+
+function filtroInicial(): FiltroCierres {
+  const hoy = new Date()
+  return { desde: toDateOnly(new Date(hoy.getFullYear(), hoy.getMonth(), 1)), hasta: toDateOnly(hoy), sucursalId: '' }
+}
+
+function query(f: FiltroCierres): string {
+  const p = new URLSearchParams()
+  if (f.desde) p.set('desde', f.desde)
+  if (f.hasta) p.set('hasta', f.hasta)
+  if (f.sucursalId) p.set('sucursal_id', f.sucursalId)
+  return p.toString()
+}
+
+/** Cierres guardados con su filtro por fecha y sucursal, el CSV y las sucursales para elegir */
+export function useCierresCaja() {
+  const [filtro, setFiltro] = useState<FiltroCierres>(filtroInicial)
+  const [cierres, setCierres] = useState<CierreCaja[]>([])
+  const [sucursales, setSucursales] = useState<SucursalOpcion[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [descargando, setDescargando] = useState(false)
+
+  const cargar = useCallback(async () => {
+    setIsLoading(true)
+    setError('')
+    try {
+      const res = await apiFetch(`${API_ENDPOINTS.CIERRES_CAJA.LISTA}?${query(filtro)}`, { cache: 'no-store' })
+      const data: ApiRespuesta<CierreCaja[]> = await res.json()
+      if (!res.ok || !data.success || !data.data) throw new Error(data.message || 'No se pudieron cargar los cierres')
+      setCierres(data.data)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'No se pudieron cargar los cierres')
+    } finally {
+      setIsLoading(false)
+    }
+  }, [filtro])
+
+  useEffect(() => {
+    void cargar()
+  }, [cargar])
+
+  useEffect(() => {
+    apiFetch(API_ENDPOINTS.SUCURSALES.GET_ALL)
+      .then(res => res.json())
+      .then((data: ApiRespuesta<SucursalOpcion[]>) => {
+        if (data.success && data.data) setSucursales(data.data.map(s => ({ id: s.id, nombre: s.nombre })))
+      })
+      .catch(() => toast.error('No se pudieron cargar las sucursales'))
+  }, [])
+
+  const descargarCsv = useCallback(async () => {
+    setDescargando(true)
+    try {
+      const res = await apiFetch(`${API_ENDPOINTS.CIERRES_CAJA.CSV}?${query(filtro)}`, { cache: 'no-store' })
+      if (!res.ok) throw new Error('No se pudo generar el CSV')
+      downloadBlob(await res.blob(), `cierres-de-caja_${filtro.desde || 'inicio'}_${filtro.hasta || 'hoy'}.csv`)
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo generar el CSV')
+    } finally {
+      setDescargando(false)
+    }
+  }, [filtro])
+
+  const eliminar = useCallback(
+    async (c: CierreCaja) => {
+      try {
+        const res = await apiFetch(API_ENDPOINTS.CIERRES_CAJA.DELETE(c.id), { method: 'DELETE' })
+        const data: ApiRespuesta<unknown> = await res.json()
+        if (!res.ok || !data.success) throw new Error(data.message || 'No se pudo eliminar el cierre')
+        toast.success('Cierre eliminado')
+        await cargar()
+      } catch (err: unknown) {
+        toast.error(err instanceof Error ? err.message : 'No se pudo eliminar el cierre')
+      }
+    },
+    [cargar],
+  )
+
+  const abrirImagen = useCallback((c: CierreCaja) => {
+    openArchivo(API_ENDPOINTS.CIERRES_CAJA.IMAGEN(c.id)).catch((err: unknown) =>
+      toast.error(err instanceof Error ? err.message : 'No se pudo abrir la imagen'),
+    )
+  }, [])
+
+  return {
+    filtro,
+    setFiltro,
+    cierres,
+    sucursales,
+    isLoading,
+    error,
+    descargando,
+    cargar,
+    descargarCsv,
+    eliminar,
+    abrirImagen,
+  }
+}
