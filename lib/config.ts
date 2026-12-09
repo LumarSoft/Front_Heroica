@@ -111,6 +111,15 @@ export const API_ENDPOINTS = {
     REVERTIR: (id: number) => `${API_URL}/api/importacion-bancaria/${id}/revertir`,
   },
 
+  CIERRES_CAJA: {
+    LISTA: `${API_URL}/api/cierres-caja`,
+    LEER: `${API_URL}/api/cierres-caja/leer`,
+    CSV: `${API_URL}/api/cierres-caja/csv`,
+    CONSUMO: `${API_URL}/api/cierres-caja/consumo`,
+    IMAGEN: (id: number) => `${API_URL}/api/cierres-caja/${id}/imagen`,
+    DELETE: (id: number) => `${API_URL}/api/cierres-caja/${id}`,
+  },
+
   ABONO: {
     FACTURAS: `${API_URL}/api/abono/facturas`,
     ESTADO: `${API_URL}/api/abono/facturas/estado`,

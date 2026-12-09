@@ -21,6 +21,7 @@ import {
   Menu,
   PanelLeftClose,
   ReceiptText,
+  ScanLine,
 } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAuthStore } from '@/store/authStore'
@@ -31,6 +32,7 @@ import { apiFetch } from '@/lib/api'
 import { API_ENDPOINTS } from '@/lib/config'
 import { cn } from '@/lib/utils'
 import { MODULOS } from '@/lib/constants'
+import { ConsumoIaBarra } from '@/components/ConsumoIaBarra'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -419,6 +421,16 @@ export default function AppSidebar({ user, onLogout, mobileOpen, onMobileClose }
                 onClick={toggleProveedores}
               />
             )}
+            {isSuperAdmin && (
+              <NavItem
+                icon={ScanLine}
+                label="Cierres de caja"
+                href="/cierres-caja"
+                active={isActive('/cierres-caja')}
+                collapsed={isCollapsed}
+                onClick={onMobileClose}
+              />
+            )}
             <NavItem
               icon={ClipboardList}
               label="Tareas"
@@ -479,6 +491,7 @@ export default function AppSidebar({ user, onLogout, mobileOpen, onMobileClose }
 
     return (
       <div className="flex-shrink-0 border-t border-[#E2E8F5] p-3">
+        <ConsumoIaBarra habilitado={isSuperAdmin} />
         <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-white/70 ring-1 ring-[#E2EAF8]">
           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#002868] to-[#003d8f] flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
             {user?.nombre?.charAt(0).toUpperCase() ?? '?'}
