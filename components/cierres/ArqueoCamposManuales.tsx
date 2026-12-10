@@ -43,6 +43,7 @@ export function ArqueoCamposManuales({ lectura, manual, disabled, onChange }: Pr
   const salio = ce.retirada + ce.salidas - ce.entradas
   const gastos = manual.gastos === '' ? null : Number(manual.gastos) || 0
   const difPosnet = diferenciaPosnet(lectura, manual)
+  const difComandado = manual.comandado === '' ? null : (Number(manual.comandado) || 0) - ce.ventas
   const id = (campo: string) => `${lectura.encabezado.caja}-${lectura.encabezado.arqueo_z}-${campo}`
 
   return (
@@ -107,6 +108,16 @@ export function ArqueoCamposManuales({ lectura, manual, disabled, onChange }: Pr
           onChange={v => onChange('posnet_mercado_pago', v)}
         />
       </div>
+      <p className="text-xs text-[#5A6070]">
+        Si el local tiene más de un posnet, cargá la suma de todos los cierres del turno.
+      </p>
+      {difComandado !== null && (
+        <p className={difComandado === 0 ? 'text-xs text-emerald-700' : 'text-xs font-semibold text-rose-700'}>
+          {difComandado === 0
+            ? 'El comandado coincide con el efectivo del Z.'
+            : `Comandado contra el efectivo del Z: diferencia de ${difComandado > 0 ? '+' : ''}${formatMonto(difComandado)}`}
+        </p>
+      )}
       {difPosnet !== null && (
         <p className={difPosnet === 0 ? 'text-xs text-emerald-700' : 'text-xs font-semibold text-rose-700'}>
           {difPosnet === 0

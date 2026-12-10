@@ -26,14 +26,16 @@ function query(f: FiltroCierres): string {
   return p.toString()
 }
 
-/** Cierres guardados con su filtro por fecha y sucursal, el CSV y las sucursales para elegir */
+export type FormatoDescarga = 'excel' | 'csv'
+
+/** Cierres guardados con su filtro por fecha y sucursal, las descargas y las sucursales para elegir */
 export function useCierresCaja() {
   const [filtro, setFiltro] = useState<FiltroCierres>(filtroInicial)
   const [cierres, setCierres] = useState<CierreCaja[]>([])
   const [sucursales, setSucursales] = useState<SucursalOpcion[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
-  const [descargando, setDescargando] = useState(false)
+  const [descargando, setDescargando] = useState<FormatoDescarga | null>(null)
 
   const cargar = useCallback(async () => {
     setIsLoading(true)
@@ -63,18 +65,26 @@ export function useCierresCaja() {
       .catch(() => toast.error('No se pudieron cargar las sucursales'))
   }, [])
 
-  const descargarCsv = useCallback(async () => {
-    setDescargando(true)
-    try {
-      const res = await apiFetch(`${API_ENDPOINTS.CIERRES_CAJA.CSV}?${query(filtro)}`, { cache: 'no-store' })
-      if (!res.ok) throw new Error('No se pudo generar el CSV')
-      downloadBlob(await res.blob(), `cierres-de-caja_${filtro.desde || 'inicio'}_${filtro.hasta || 'hoy'}.csv`)
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'No se pudo generar el CSV')
-    } finally {
-      setDescargando(false)
-    }
-  }, [filtro])
+  /** Descarga con el filtro actual: la planilla en Excel (formato de Heroica) o el CSV completo */
+  const descargar = useCallback(
+    async (formato: FormatoDescarga) => {
+      const excel = formato === 'excel'
+      const url = excel ? API_ENDPOINTS.CIERRES_CAJA.EXCEL : API_ENDPOINTS.CIERRES_CAJA.CSV
+      const mensajeError = excel ? 'No se pudo generar el Excel' : 'No se pudo generar el CSV'
+      const periodo = `${filtro.desde || 'inicio'}_${filtro.hasta || 'hoy'}`
+      setDescargando(formato)
+      try {
+        const res = await apiFetch(`${url}?${query(filtro)}`, { cache: 'no-store' })
+        if (!res.ok) throw new Error(mensajeError)
+        downloadBlob(await res.blob(), excel ? `arqueos_${periodo}.xlsx` : `cierres-de-caja_${periodo}.csv`)
+      } catch (err: unknown) {
+        toast.error(err instanceof Error ? err.message : mensajeError)
+      } finally {
+        setDescargando(null)
+      }
+    },
+    [filtro],
+  )
 
   const eliminar = useCallback(
     async (c: CierreCaja) => {
@@ -106,7 +116,7 @@ export function useCierresCaja() {
     error,
     descargando,
     cargar,
-    descargarCsv,
+    descargar,
     eliminar,
     abrirImagen,
   }

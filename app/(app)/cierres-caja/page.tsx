@@ -107,7 +107,7 @@ function CierresCaja() {
           sucursales={datos.sucursales}
           descargando={datos.descargando}
           hayCierres={datos.cierres.length > 0}
-          onDescargar={() => void datos.descargarCsv()}
+          onDescargar={formato => void datos.descargar(formato)}
         />
         {datos.error && <ErrorBanner error={datos.error} />}
         {lista}

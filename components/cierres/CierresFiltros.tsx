@@ -1,23 +1,26 @@
 'use client'
-import { Download, Loader2 } from 'lucide-react'
+import { Download, FileSpreadsheet, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SucursalSelect } from '@/components/cierres/SucursalSelect'
 import { labelClasses } from '@/lib/dialog-styles'
-import type { FiltroCierres } from '@/hooks/use-cierres-caja'
+import type { FiltroCierres, FormatoDescarga } from '@/hooks/use-cierres-caja'
 import type { SucursalOpcion } from '@/lib/types'
 
 interface Props {
   filtro: FiltroCierres
   onFiltro: (f: FiltroCierres) => void
   sucursales: SucursalOpcion[]
-  descargando: boolean
+  descargando: FormatoDescarga | null
   hayCierres: boolean
-  onDescargar: () => void
+  onDescargar: (formato: FormatoDescarga) => void
 }
 
-/** Filtro por fecha y sucursal de los cierres guardados, y la descarga del CSV con ese filtro */
+/**
+ * Filtro por fecha y sucursal de los cierres guardados y las descargas con ese filtro: la planilla
+ * (Excel con el formato de Heroica, una hoja por sucursal) y el CSV con todas las columnas.
+ */
 export function CierresFiltros({ filtro, onFiltro, sucursales, descargando, hayCierres, onDescargar }: Props) {
   return (
     <div className="flex flex-wrap items-end gap-3">
@@ -55,14 +58,24 @@ export function CierresFiltros({ filtro, onFiltro, sucursales, descargando, hayC
           className="h-9 w-full bg-white"
         />
       </div>
-      <Button
-        className="ml-auto bg-[#002868] text-white hover:bg-[#003d8f]"
-        onClick={onDescargar}
-        disabled={descargando || !hayCierres}
-      >
-        {descargando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-        Descargar CSV
-      </Button>
+      <div className="ml-auto flex gap-2">
+        <Button variant="outline" onClick={() => onDescargar('csv')} disabled={descargando !== null || !hayCierres}>
+          {descargando === 'csv' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+          CSV completo
+        </Button>
+        <Button
+          className="bg-[#002868] text-white hover:bg-[#003d8f]"
+          onClick={() => onDescargar('excel')}
+          disabled={descargando !== null || !hayCierres}
+        >
+          {descargando === 'excel' ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <FileSpreadsheet className="h-4 w-4" />
+          )}
+          Descargar planilla
+        </Button>
+      </div>
     </div>
   )
 }

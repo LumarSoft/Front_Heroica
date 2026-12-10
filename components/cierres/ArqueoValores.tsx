@@ -1,7 +1,7 @@
 'use client'
 import { AlertTriangle, CircleCheck, CircleX } from 'lucide-react'
 import { formatMonto } from '@/lib/formatters'
-import { alertasDeCaja, valorMedio } from '@/lib/cierres'
+import { alertasDeCaja, totalSinPedidosYa, valorMedio } from '@/lib/cierres'
 import type { PreviewArqueo } from '@/lib/types'
 
 interface Props {
@@ -37,8 +37,8 @@ export function ArqueoValores({ preview }: Props) {
           </div>
         ))}
         <div className="rounded-lg bg-[#002868] px-3 py-2 text-white">
-          <p className="text-[11px] text-white/70">Total del Z</p>
-          <p className="text-sm font-bold tabular-nums">{formatMonto(l.resumen_ventas.total)}</p>
+          <p className="text-[11px] text-white/70">Total sin PedidosYa</p>
+          <p className="text-sm font-bold tabular-nums">{formatMonto(totalSinPedidosYa(l))}</p>
         </div>
       </div>
 

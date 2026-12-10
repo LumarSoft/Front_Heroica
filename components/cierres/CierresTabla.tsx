@@ -30,7 +30,7 @@ export function CierresTabla({ cierres, onAbrirImagen, onEliminar }: Props) {
             <TableHead className="text-right">Z</TableHead>
             <TableHead className="text-right">Efectivo</TableHead>
             <TableHead className="text-right">Descuadre</TableHead>
-            <TableHead className="text-right">Total</TableHead>
+            <TableHead className="text-right">Total sin PedidosYa</TableHead>
             <TableHead className="text-right">Dif. posnet</TableHead>
             <TableHead>Lectura</TableHead>
             <TableHead>Cargado por</TableHead>
