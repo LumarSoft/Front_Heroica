@@ -117,7 +117,10 @@ export const API_ENDPOINTS = {
     CSV: `${API_URL}/api/cierres-caja/csv`,
     EXCEL: `${API_URL}/api/cierres-caja/excel`,
     CONSUMO: `${API_URL}/api/cierres-caja/consumo`,
+    PENDIENTES: `${API_URL}/api/cierres-caja/pendientes`,
+    DIA: `${API_URL}/api/cierres-caja/dia`,
     IMAGEN: (id: number) => `${API_URL}/api/cierres-caja/${id}/imagen`,
+    DETALLE: (id: number) => `${API_URL}/api/cierres-caja/${id}`,
     DELETE: (id: number) => `${API_URL}/api/cierres-caja/${id}`,
   },
 

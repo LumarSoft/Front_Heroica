@@ -63,8 +63,13 @@ export interface CamposManualesArqueo {
   posnet_tarjeta: string
   posnet_qr: string
   posnet_mercado_pago: string
+  /** Plata contada del sobre cuando llega el arqueo físico (el "Saldo real" de la planilla) */
+  efectivo_contado: string
   observaciones: string
 }
+
+/** Control del arqueo físico: pendiente hasta que llega el sobre y lo cuentan */
+export type ControlFisico = 'pendiente' | 'controlado'
 
 export type EstadoArqueoSubido = 'leyendo' | 'listo' | 'error' | 'guardando' | 'guardado'
 
@@ -78,6 +83,8 @@ export interface ArqueoSubido {
   preview: PreviewArqueo | null
   sucursalId: number | null
   manual: CamposManualesArqueo
+  /** Si ya llegó el arqueo físico y lo contaron; si no, se guarda pendiente */
+  controlado: boolean
 }
 
 /** Un cierre guardado: GET /api/cierres-caja */
@@ -97,9 +104,58 @@ export interface CierreCaja {
   controles_ok: number
   controles_total: number
   dif_posnet: number | null
+  gastos: number | null
+  comandado: number | null
+  /** Comandado del día de la sucursal (suma de lo cargado en sus Z), o null si no lo cargaron */
+  comandado_dia: number | null
+  efectivo_dia: number | null
+  cierres_dia: number
+  /** Comandado del día − efectivo de todos los Z del día */
+  dif_comandado_dia: number | null
+  deberia_haber: number
+  efectivo_contado: number | null
+  dif_efectivo_contado: number | null
+  control: ControlFisico
   tiene_imagen: boolean
   cargado_por_nombre: string | null
   created_at: string
+}
+
+/** Lo cargado a mano de un cierre guardado, como lo devuelve la API (números o null) */
+export type CamposManualesGuardados = {
+  [K in keyof CamposManualesArqueo]: K extends 'gastos_detalle' | 'observaciones' ? string | null : number | null
+}
+
+/** GET /api/cierres-caja/:id: un cierre para completarlo cuando llega el arqueo físico */
+export interface CierreDetalle {
+  id: number
+  sucursal_id: number
+  sucursal_nombre: string | null
+  lectura: LecturaArqueo
+  controles: ControlArqueo[]
+  manual: CamposManualesGuardados
+  deberia_haber: number
+  control: ControlFisico
+  controlado_at: string | null
+  controlado_por_nombre: string | null
+  tiene_imagen: boolean
+  cargado_por_nombre: string | null
+  created_at: string
+}
+
+/** GET /api/cierres-caja/dia: lo ya guardado de un día y sucursal, para el comandado del día */
+export interface DiaCierres {
+  cierres: number
+  efectivo: number
+  comandado: number | null
+}
+
+/** GET /api/cierres-caja/pendientes: la plata que falta contar en los cierres pendientes */
+export interface ResumenPendientes {
+  cantidad: number
+  monto: number
+  sin_gastos: number
+  sucursales: { sucursal_id: number; sucursal_nombre: string; cantidad: number; monto: number; desde: string }[]
 }
 
 /** GET /api/cierres-caja/consumo: tokens del mes contra el plan (sin dólares) */
