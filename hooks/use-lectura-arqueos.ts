@@ -80,6 +80,7 @@ export function useLecturaArqueos(onGuardado: () => void) {
           preview: null,
           sucursalId: null,
           manual: { ...MANUAL_VACIO },
+          controlado: false,
         })
         cola.current.push(clave)
       }
@@ -102,6 +103,11 @@ export function useLecturaArqueos(onGuardado: () => void) {
   const cambiarManual = useCallback((clave: string, campo: keyof CamposManualesArqueo, valor: string) => {
     setItems(prev => prev.map(i => (i.clave === clave ? { ...i, manual: { ...i.manual, [campo]: valor } } : i)))
   }, [])
+
+  const cambiarControlado = useCallback(
+    (clave: string, controlado: boolean) => actualizar(clave, { controlado }),
+    [actualizar],
+  )
 
   const cambiarSucursal = useCallback(
     (clave: string, sucursalId: number | null) => actualizar(clave, { sucursalId }),
@@ -135,15 +141,15 @@ export function useLecturaArqueos(onGuardado: () => void) {
             lectura: item.preview.lectura,
             consumo_id: item.preview.consumo_id,
             ...item.manual,
+            controlado: item.controlado,
           }),
         )
         const res = await apiFetch(API_ENDPOINTS.CIERRES_CAJA.LISTA, { method: 'POST', body: fd })
         const data: ApiRespuesta<{ id: number }> = await res.json()
         if (!res.ok || !data.success) throw new Error(data.message || 'No se pudo guardar el cierre')
         actualizar(item.clave, { estado: 'guardado' })
-        toast.success(
-          `Caja ${item.preview.lectura.encabezado.caja} · Z ${item.preview.lectura.encabezado.arqueo_z} guardado`,
-        )
+        const { caja, arqueo_z } = item.preview.lectura.encabezado
+        toast.success(`Caja ${caja} · Z ${arqueo_z} guardado ${item.controlado ? 'como controlado' : 'como pendiente'}`)
         onGuardado()
       } catch (err: unknown) {
         actualizar(item.clave, { estado: 'listo' })
@@ -163,5 +169,15 @@ export function useLecturaArqueos(onGuardado: () => void) {
   const pendientes = useMemo(() => items.filter(i => i.estado !== 'guardado'), [items])
   const guardados = useMemo(() => items.filter(i => i.estado === 'guardado'), [items])
 
-  return { pendientes, guardados, agregar, reintentar, cambiarManual, cambiarSucursal, descartar, guardar }
+  return {
+    pendientes,
+    guardados,
+    agregar,
+    reintentar,
+    cambiarManual,
+    cambiarControlado,
+    cambiarSucursal,
+    descartar,
+    guardar,
+  }
 }

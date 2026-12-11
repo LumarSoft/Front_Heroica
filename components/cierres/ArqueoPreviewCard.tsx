@@ -4,16 +4,20 @@ import { Button } from '@/components/ui/button'
 import { ArqueoValores } from '@/components/cierres/ArqueoValores'
 import { ArqueoCamposManuales } from '@/components/cierres/ArqueoCamposManuales'
 import { SucursalSelect } from '@/components/cierres/SucursalSelect'
+import { useDiaCierres } from '@/hooks/use-dia-cierres'
 import { formatFechaCorta, turnoDe } from '@/lib/cierres'
 import type { ArqueoSubido, CamposManualesArqueo, SucursalOpcion } from '@/lib/types'
 
 interface Props {
   item: ArqueoSubido
   sucursales: SucursalOpcion[]
+  /** Cambia cuando se guarda un cierre: vuelve a pedir lo guardado del día */
+  version: number
   onGuardar: (item: ArqueoSubido) => void
   onDescartar: (clave: string) => void
   onReintentar: (clave: string) => void
   onManual: (clave: string, campo: keyof CamposManualesArqueo, valor: string) => void
+  onControlado: (clave: string, controlado: boolean) => void
   onSucursal: (clave: string, id: number | null) => void
 }
 
@@ -45,15 +49,19 @@ function Estado({ item }: { item: ArqueoSubido }) {
 export function ArqueoPreviewCard({
   item,
   sucursales,
+  version,
   onGuardar,
   onDescartar,
   onReintentar,
   onManual,
+  onControlado,
   onSucursal,
 }: Props) {
   const p = item.preview
   const e = p?.lectura.encabezado
   const guardando = item.estado === 'guardando'
+  const faltaContado = item.controlado && item.manual.efectivo_contado === ''
+  const dia = useDiaCierres(item.sucursalId, e?.fecha ?? null, null, version)
 
   return (
     <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
@@ -112,8 +120,11 @@ export function ArqueoPreviewCard({
               <ArqueoCamposManuales
                 lectura={p.lectura}
                 manual={item.manual}
+                controlado={item.controlado}
+                dia={dia}
                 disabled={guardando}
                 onChange={(campo, valor) => onManual(item.clave, campo, valor)}
+                onControlado={v => onControlado(item.clave, v)}
               />
             </>
           )}
@@ -127,10 +138,10 @@ export function ArqueoPreviewCard({
                 size="sm"
                 className="bg-[#002868] text-white hover:bg-[#003d8f]"
                 onClick={() => onGuardar(item)}
-                disabled={guardando || p.duplicado !== null || !item.sucursalId}
+                disabled={guardando || p.duplicado !== null || !item.sucursalId || faltaContado}
               >
                 {guardando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                Guardar cierre
+                {item.controlado ? 'Guardar controlado' : 'Guardar pendiente'}
               </Button>
             )}
           </div>

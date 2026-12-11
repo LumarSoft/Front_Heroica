@@ -5,7 +5,8 @@ import { alertasDeCaja, totalSinPedidosYa, valorMedio } from '@/lib/cierres'
 import type { PreviewArqueo } from '@/lib/types'
 
 interface Props {
-  preview: PreviewArqueo
+  /** La lectura y sus controles: de la preview o de un cierre guardado */
+  preview: Pick<PreviewArqueo, 'lectura' | 'controles'>
 }
 
 /** Lo que salió del ticket: importes principales, alertas de caja y lo que no cerró */

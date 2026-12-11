@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ScanLine } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { useCierresCaja } from '@/hooks/use-cierres-caja'
@@ -15,6 +15,8 @@ import { SubirArqueos } from '@/components/cierres/SubirArqueos'
 import { ArqueoPreviewCard } from '@/components/cierres/ArqueoPreviewCard'
 import { CierresFiltros } from '@/components/cierres/CierresFiltros'
 import { CierresTabla } from '@/components/cierres/CierresTabla'
+import { CierreControlDialog } from '@/components/cierres/CierreControlDialog'
+import { PendientesResumen } from '@/components/cierres/PendientesResumen'
 import type { CierreCaja } from '@/lib/types'
 
 /** Cierres de caja: solo superadmins */
@@ -30,12 +32,29 @@ export default function CierresCajaPage() {
   return <CierresCaja />
 }
 
-/** Sube los Arqueo Z, los lee con IA, muestra la preview para revisar y guarda; abajo, lo guardado y el CSV */
+/**
+ * Sube los Arqueo Z, los lee con IA, muestra la preview para revisar y guarda (pendiente o ya
+ * controlado). Abajo, lo que falta contar, lo guardado para completar con el arqueo físico y las descargas.
+ */
 function CierresCaja() {
   useDocumentTitle('Cierres de caja')
   const datos = useCierresCaja()
   const lectura = useLecturaArqueos(datos.cargar)
   const [aEliminar, setAEliminar] = useState<CierreCaja | null>(null)
+  const [aCompletar, setACompletar] = useState<CierreCaja | null>(null)
+  const { setFiltro } = datos
+
+  const verPendientes = useCallback(
+    (sucursalId: number | null) =>
+      setFiltro({
+        desde: '',
+        hasta: '',
+        fechaPor: 'z',
+        sucursalId: sucursalId ? String(sucursalId) : '',
+        control: 'pendiente',
+      }),
+    [setFiltro],
+  )
 
   const confirmarEliminar = () => {
     if (!aEliminar) return
@@ -58,7 +77,14 @@ function CierresCaja() {
       </p>
     )
   } else {
-    lista = <CierresTabla cierres={datos.cierres} onAbrirImagen={datos.abrirImagen} onEliminar={setAEliminar} />
+    lista = (
+      <CierresTabla
+        cierres={datos.cierres}
+        onCompletar={setACompletar}
+        onAbrirImagen={datos.abrirImagen}
+        onEliminar={setAEliminar}
+      />
+    )
   }
 
   return (
@@ -70,7 +96,8 @@ function CierresCaja() {
         </h1>
         <p className="text-sm text-[#666666]">
           Subí la imagen del Arqueo Z de Hiopos: la IA la transcribe, verifica las sumas del propio ticket y te muestra
-          el resultado para revisar y completar antes de guardar.
+          el resultado para revisar. Si el arqueo físico todavía no llegó, guardalo pendiente y completalo después desde
+          la lista.
         </p>
       </div>
 
@@ -83,10 +110,12 @@ function CierresCaja() {
               key={item.clave}
               item={item}
               sucursales={datos.sucursales}
+              version={lectura.guardados.length}
               onGuardar={lectura.guardar}
               onDescartar={lectura.descartar}
               onReintentar={lectura.reintentar}
               onManual={lectura.cambiarManual}
+              onControlado={lectura.cambiarControlado}
               onSucursal={lectura.cambiarSucursal}
             />
           ))}
@@ -101,6 +130,7 @@ function CierresCaja() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-bold text-[#1A1A1A]">Cierres guardados</h2>
+        <PendientesResumen resumen={datos.pendientes} onVerPendientes={verPendientes} />
         <CierresFiltros
           filtro={datos.filtro}
           onFiltro={datos.setFiltro}
@@ -112,6 +142,14 @@ function CierresCaja() {
         {datos.error && <ErrorBanner error={datos.error} />}
         {lista}
       </section>
+
+      <CierreControlDialog
+        cierre={aCompletar}
+        onClose={() => setACompletar(null)}
+        obtener={datos.obtener}
+        onGuardar={datos.actualizar}
+        onAbrirImagen={datos.abrirImagen}
+      />
 
       <DeleteDialog
         open={aEliminar !== null}
