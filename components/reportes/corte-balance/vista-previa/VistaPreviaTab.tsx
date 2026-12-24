@@ -36,7 +36,7 @@ export function VistaPreviaTab({ datos }: VistaPreviaTabProps) {
               i === indice ? 'bg-[#EAF0FF] ring-2 ring-[#002868]' : ''
             }`}
           >
-            <DiapositivaPreview diapositiva={d} fuente={fuente} miniatura />
+            <DiapositivaPreview diapositiva={d} fuente={fuente} />
             <span className="mt-1 block truncate text-[11px] font-normal text-[#5A6070]">
               {i + 1}. {d.nombre}
             </span>
@@ -72,7 +72,7 @@ export function VistaPreviaTab({ datos }: VistaPreviaTabProps) {
         </div>
         <DiapositivaPreview diapositiva={seleccionada} fuente={fuente} />
         <p className="text-xs text-[#9AA0AC]">
-          Vista aproximada: los gráficos del PPTX son nativos y editables; las fuentes pueden variar según el programa.
+          Así sale el archivo: todo va dibujado con formas y textos editables, y se ve igual en cualquier programa.
         </p>
       </section>
     </div>

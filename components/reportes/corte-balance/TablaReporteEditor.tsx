@@ -20,9 +20,9 @@ interface TablaReporteEditorProps {
 
 const GRAFICOS: { value: TipoGraficoTabla; label: string }[] = [
   { value: 'ninguno', label: 'Sin gráfico' },
-  { value: 'torta', label: 'Torta' },
+  { value: 'torta', label: 'Proporción' },
   { value: 'barras', label: 'Barras' },
-  { value: 'lineas', label: 'Líneas' },
+  { value: 'lineas', label: 'Columnas' },
 ]
 
 const esGrafico = (v: string): v is TipoGraficoTabla => GRAFICOS.some(g => g.value === v)

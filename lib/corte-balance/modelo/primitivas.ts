@@ -1,25 +1,60 @@
-import type { CajaModelo, ElementoForma, ElementoModelo, ElementoTabla, ElementoTexto } from '@/lib/types'
+import type { CajaModelo, ElementoForma, ElementoModelo, ElementoTexto } from '@/lib/types'
 
 /**
- * Primitivas del diseño (imitando el Canva): fondo blanco, títulos azules en
- * negrita, tablas con borde negro y una franja redondeada en el borde derecho.
- * Coordenadas en pulgadas sobre 13,333 × 7,5.
+ * Base del diseño de la presentación: medidas, colores, tipografía y el marco
+ * común de las diapositivas de contenido (franja de color del capítulo, título
+ * y pie). Coordenadas en pulgadas sobre 13,333 × 7,5.
  */
 
 export const ANCHO = 13.333
 export const ALTO = 7.5
+export const MARGEN = 0.55
+const ALTO_FRANJA = 1.2
 
-/** Área útil debajo del encabezado. */
-export const AREA = { x: 0.6, y: 1.75, w: 12.0, h: 5.35 }
+/** Área útil entre la franja del título y el pie. */
+export const AREA = { x: MARGEN, y: 1.45, w: ANCHO - MARGEN * 2, h: 5.45 }
+/** Borde inferior del área útil. */
+export const FONDO_AREA = AREA.y + AREA.h
+/** Separación entre tarjetas vecinas. */
+export const SEP = 0.2
 
-export const COLOR_TEXTO = '1F2937'
-export const COLOR_GRIS = '6B7280'
+export const BLANCO = 'FFFFFF'
+export const TINTA = '0F172A'
+export const COLOR_TEXTO = '334155'
+export const COLOR_GRIS = '64748B'
+export const LINEA = 'E2E8F0'
+/** Fondo de las diapositivas de contenido: las tarjetas blancas resaltan encima. */
+export const FONDO = 'F1F4F9'
+/** Pista sobre la que se dibujan las barras. */
+export const PISTA = 'E8ECF3'
+
+/** Estados: solo para variaciones, resultados y avisos, nunca como color de serie. */
+export const POSITIVO = '15803D'
+export const POSITIVO_FONDO = 'DCFCE7'
+export const NEGATIVO = 'B91C1C'
+export const NEGATIVO_FONDO = 'FEE2E2'
+export const AVISO = '92400E'
+export const AVISO_FONDO = 'FEF3C7'
+
+/** Un color por capítulo, para ubicarse de un vistazo. El de Balance es el color de marca. */
+export const COLOR_INGRESOS = '0E9F6E'
+export const COLOR_RRHH = '7447D6'
+export const COLOR_EGRESOS = 'DC4A3D'
+export const COLOR_CONCLUSION = '0B7C8F'
+
+/**
+ * Colores para distinguir secciones y series (orden fijo, validado para
+ * daltonismo). Cada sección de egresos conserva el suyo en todo el informe.
+ */
+export const COLORES_CATEGORICOS = ['257DE0', 'F47230', '00B894', 'F2A600', 'EE7FAC', '008A17', '6A4CE2', 'EC4647']
+export const COLOR_OTROS = '94A3B8'
+export const colorDeSerie = (i: number) => COLORES_CATEGORICOS[i] ?? COLOR_OTROS
 
 export interface Tema {
+  /** Color de marca elegido en Opciones. */
   color: string
-  claro: string
-  medio: string
-  oscuro: string
+  /** Versión oscura para fondos a sangre (portada). */
+  profundo: string
   fuente: string
 }
 
@@ -28,35 +63,45 @@ const hex = (n: number) =>
     .toString(16)
     .padStart(2, '0')
 
+const canales = (color: string) => {
+  const c = color.replace('#', '')
+  return [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16))
+}
+
 /** Mezcla un color con blanco (t > 0) o negro (t < 0). */
 export function tono(color: string, t: number): string {
-  const c = color.replace('#', '')
-  const [r, g, b] = [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16))
   const destino = t > 0 ? 255 : 0
   const k = Math.abs(t)
-  return [r, g, b]
+  return canales(color)
     .map(v => hex(v + (destino - v) * k))
     .join('')
     .toUpperCase()
 }
 
-export function crearTema(colorPrincipal: string, fuente: string): Tema {
-  const valido = /^#?[0-9a-fA-F]{6}$/.test(colorPrincipal) ? colorPrincipal : '#1B3D8F'
-  return {
-    color: valido.replace('#', '').toUpperCase(),
-    claro: tono(valido, 0.25),
-    medio: tono(valido, 0.12),
-    oscuro: tono(valido, -0.05),
-    fuente,
-  }
+const luminancia = (color: string) => {
+  const [r, g, b] = canales(color)
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255
 }
 
-export const forma = (caja: CajaModelo, color: string, radio = 0): ElementoForma => ({
-  tipo: 'forma',
-  ...caja,
-  color,
-  radio,
-})
+/** Color del texto que se lee encima de un fondo: blanco, o tinta si el fondo es claro. */
+export const sobre = (fondo: string) => (luminancia(fondo) > 0.62 ? TINTA : BLANCO)
+/** Texto secundario encima de un fondo de color. */
+export const sobreSuave = (fondo: string) => (luminancia(fondo) > 0.62 ? tono(fondo, -0.6) : tono(fondo, 0.78))
+
+export function crearTema(colorPrincipal: string, fuente: string): Tema {
+  const valido = /^#?[0-9a-fA-F]{6}$/.test(colorPrincipal) ? colorPrincipal : '#1B3D8F'
+  return { color: valido.replace('#', '').toUpperCase(), profundo: tono(valido, -0.42), fuente }
+}
+
+export const forma = (
+  caja: CajaModelo,
+  color: string,
+  radio = 0,
+  extra: Pick<ElementoForma, 'figura' | 'opacidad'> = {},
+): ElementoForma => ({ tipo: 'forma', ...caja, color, radio, ...extra })
+
+export const circulo = (cx: number, cy: number, r: number, color: string, opacidad?: number): ElementoForma =>
+  forma({ x: cx - r, y: cy - r, w: r * 2, h: r * 2 }, color, 0, { figura: 'elipse', opacidad })
 
 export const texto = (
   caja: CajaModelo,
@@ -69,127 +114,81 @@ export const texto = (
   ...opciones,
 })
 
-export const borde = (tema: Tema): ElementoForma => forma({ x: ANCHO - 0.32, y: 0, w: 0.6, h: ALTO }, tema.color, 0.3)
-
-export function encabezado(tema: Tema, titulo: string, subtitulo: string, centrado = false): ElementoModelo[] {
-  const elementos: ElementoModelo[] = [
-    borde(tema),
-    texto({ x: 0.45, y: 0.3, w: 9.5, h: 0.9 }, titulo, { tamano: 34, negrita: true, color: tema.color }),
-  ]
-  if (subtitulo) {
-    elementos.push(
-      centrado
-        ? texto({ x: 2.5, y: 1.05, w: 7.8, h: 0.55 }, subtitulo, {
-            tamano: 20,
-            negrita: true,
-            subrayado: true,
-            color: tema.color,
-            alineacion: 'center',
-          })
-        : texto({ x: 7.6, y: 0.4, w: 5.0, h: 0.55 }, subtitulo, {
-            // Los subtítulos largos se achican para entrar en una línea
-            tamano: subtitulo.length > 26 ? 18 : 22,
-            cursiva: true,
-            color: tema.color,
-            alineacion: 'right',
-          }),
-    )
-  }
-  return elementos
-}
-
-export const parrafo = (caja: CajaModelo, contenido: string, tamano = 15): ElementoTexto =>
-  texto(caja, contenido, { tamano, color: COLOR_TEXTO, vertical: 'top' })
-
-export const notaAlPie = (contenido: string): ElementoTexto =>
-  texto({ x: AREA.x, y: 7.0, w: 12, h: 0.35 }, contenido, { tamano: 10, cursiva: true, color: COLOR_GRIS })
-
-export interface TablaDosColumnas {
-  titulo: string
-  filas: { etiqueta: string; valor: string }[]
-}
+/** Rótulo chico en mayúsculas espaciadas ("ANEXO EGRESOS", "TOTAL DEL MES"). */
+export const rotulo = (caja: CajaModelo, contenido: string, color: string, tamano = 10): ElementoTexto =>
+  texto(caja, contenido.toUpperCase(), { tamano, negrita: true, color, espaciado: 1.2 })
 
 /**
- * Reparte tablas etiqueta/valor en columnas (la que menos filas tenga recibe
- * la siguiente) y ajusta el alto de fila para que todo entre en el área.
- * Devuelve los elementos y la coordenada y donde termina la tabla más larga.
+ * Tamaño de letra (pt) con el que un texto de una línea entra en `ancho`
+ * pulgadas. Estimación conservadora (0,6 em por carácter) porque el archivo se
+ * abre en programas y computadoras distintas.
  */
-export function tablasDosColumnas(
-  tema: Tema,
-  tablas: TablaDosColumnas[],
-  area: CajaModelo,
-): { elementos: ElementoModelo[]; fondo: number } {
-  const visibles = tablas.filter(t => t.filas.length > 0)
-  const elementos: ElementoModelo[] = []
-  if (visibles.length === 0) return { elementos, fondo: area.y }
-
-  // En áreas angostas (al lado de un gráfico) va una sola columna
-  const nCols = visibles.length === 1 || area.w < 7 ? 1 : visibles.length >= 5 && area.w > 9 ? 3 : 2
-  const columnas: TablaDosColumnas[][] = Array.from({ length: nCols }, () => [])
-  const peso = (col: TablaDosColumnas[]) => col.reduce((a, t) => a + t.filas.length + (t.titulo ? 1 : 0), 0)
-  for (const t of visibles) columnas.reduce((min, col) => (peso(col) < peso(min) ? col : min)).push(t)
-
-  const gapCol = 0.5
-  const anchoCol = (area.w - gapCol * (nCols - 1)) / nCols
-  const anchoTabla = Math.min(anchoCol, nCols === 1 ? 6.4 : 5.6)
-  let fondo = area.y
-
-  for (const [i, col] of columnas.entries()) {
-    const titulos = col.filter(t => t.titulo).length
-    const filas = col.reduce((a, t) => a + t.filas.length, 0)
-    const disponible = area.h - titulos * 0.5 - (col.length - 1) * 0.3
-    const altoFila = Math.max(0.28, Math.min(0.62, disponible / Math.max(filas, 1)))
-    const tamano = altoFila >= 0.5 ? 14 : altoFila >= 0.38 ? 12 : 10
-    const x = area.x + i * (anchoCol + gapCol) + (anchoCol - anchoTabla) / 2
-    let y = area.y
-
-    for (const t of col) {
-      if (t.titulo) {
-        elementos.push(
-          texto({ x, y, w: anchoTabla, h: 0.45 }, t.titulo, {
-            tamano: 18,
-            negrita: true,
-            color: tema.color,
-            alineacion: 'center',
-          }),
-        )
-        y += 0.5
-      }
-      const tabla: ElementoTabla = {
-        tipo: 'tabla',
-        x,
-        y,
-        w: anchoTabla,
-        anchos: [anchoTabla * 0.54, anchoTabla * 0.46],
-        altos: t.filas.map(() => altoFila),
-        filas: t.filas.map(f => [{ texto: f.etiqueta, negrita: true, tamano: tamano - 1 }, { texto: f.valor }]),
-        tamano,
-      }
-      elementos.push(tabla)
-      y += t.filas.length * altoFila + 0.3
-    }
-    fondo = Math.max(fondo, y - 0.3)
-  }
-  return { elementos, fondo }
+export function ajustar(contenido: string, ancho: number, max: number, min = 8): number {
+  const cabe = Math.floor(((ancho * 72) / (Math.max(contenido.length, 1) * 0.6)) * 2) / 2
+  return Math.max(min, Math.min(max, cabe))
 }
 
-/** Tabla con encabezado de color (comparativos, rankings). */
-export function tablaConEncabezado(
-  tema: Tema,
-  caja: { x: number; y: number; w: number },
-  anchos: number[],
-  encabezados: string[],
-  filas: ElementoTabla['filas'],
-  altoMax: number,
-): ElementoTabla {
-  const total = anchos.reduce((a, b) => a + b, 0)
-  const alto = Math.max(0.3, Math.min(0.5, altoMax / (filas.length + 1)))
-  return {
-    tipo: 'tabla',
-    ...caja,
-    anchos: anchos.map(a => (a / total) * caja.w),
-    altos: [alto, ...filas.map(() => alto)],
-    filas: [encabezados.map(e => ({ texto: e, negrita: true, fondo: tema.color, color: 'FFFFFF' })), ...filas],
-    tamano: alto >= 0.42 ? 12 : 10,
-  }
+/** Renglones que ocupa un párrafo de ese tamaño en ese ancho (estimado). */
+export function renglones(contenido: string, ancho: number, tamano: number): number {
+  // 0,56 em por carácter: deja margen para los cortes de palabra al final de cada renglón
+  const porRenglon = Math.max(8, Math.floor((ancho * 72) / (tamano * 0.56)))
+  return contenido.split('\n').reduce((a, parte) => a + Math.max(1, Math.ceil(parte.length / porRenglon)), 0)
 }
+
+/** Alto en pulgadas de `n` renglones de ese tamaño. */
+export const altoDeRenglones = (n: number, tamano: number) => (n * tamano * 1.28) / 72
+
+/** Tamaño de letra según el alto de fila de una lista. */
+export const tamanoFila = (alto: number) =>
+  alto >= 0.52 ? 13 : alto >= 0.42 ? 12 : alto >= 0.33 ? 11 : alto >= 0.27 ? 10 : 9
+
+/**
+ * Marco de las diapositivas de contenido: fondo claro y franja del color del
+ * capítulo con su nombre y el título de la diapositiva.
+ */
+export function marco(color: string, capitulo: string, titulo: string): ElementoModelo[] {
+  const ancho = ANCHO - MARGEN * 2
+  return [
+    forma({ x: 0, y: 0, w: ANCHO, h: ALTO }, FONDO),
+    forma({ x: 0, y: 0, w: ANCHO, h: ALTO_FRANJA }, color),
+    // Adorno: dos tramos apenas más oscuros en el extremo derecho de la franja (ahí va el número)
+    forma({ x: ANCHO - 2.6, y: 0, w: 2.6, h: ALTO_FRANJA }, tono(color, -0.1)),
+    forma({ x: ANCHO - 1.3, y: 0, w: 1.3, h: ALTO_FRANJA }, tono(color, -0.2)),
+    rotulo({ x: MARGEN, y: 0.2, w: ancho - 2.8, h: 0.28 }, capitulo, sobreSuave(color), 10.5),
+    texto({ x: MARGEN, y: 0.48, w: ancho - 2.8, h: 0.56 }, titulo, {
+      tamano: ajustar(titulo, ancho - 2.8, 26, 16),
+      negrita: true,
+      color: sobre(color),
+    }),
+  ]
+}
+
+/** Pie: sucursal y período a la izquierda, número de diapositiva a la derecha (sobre la franja). */
+export function pie(leyenda: string, numero: number, color: string): ElementoModelo[] {
+  return [
+    texto({ x: MARGEN, y: 7.03, w: 10, h: 0.3 }, leyenda, { tamano: 9, color: COLOR_GRIS }),
+    texto({ x: ANCHO - 1.05, y: 0.35, w: 0.8, h: 0.5 }, String(numero).padStart(2, '0'), {
+      tamano: 18,
+      negrita: true,
+      color: sobre(tono(color, -0.2)),
+      alineacion: 'center',
+    }),
+  ]
+}
+
+/** "$ 57,6 M" / "$ 834 mil": importes redondeados para frases, etiquetas y gráficos. */
+export function importeCorto(n: number, moneda: 'ARS' | 'USD'): string {
+  const signo = n < 0 ? '-' : ''
+  const abs = Math.abs(n)
+  const simbolo = moneda === 'USD' ? 'US$' : '$'
+  if (abs >= 1_000_000)
+    return `${signo}${simbolo} ${(abs / 1_000_000).toLocaleString('es-AR', { maximumFractionDigits: 1 })} M`
+  if (abs >= 1_000) return `${signo}${simbolo} ${Math.round(abs / 1_000).toLocaleString('es-AR')} mil`
+  return `${signo}${simbolo} ${Math.round(abs)}`
+}
+
+export const porcentaje = (n: number, decimales = 1) =>
+  `${n.toLocaleString('es-AR', { maximumFractionDigits: decimales })} %`
+
+/** Qué parte es `valor` de `total`, ya formateada ("45,2 %"). */
+export const parte = (valor: number, total: number) => (total > 0 ? porcentaje((valor / total) * 100) : '—')

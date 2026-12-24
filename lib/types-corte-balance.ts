@@ -199,6 +199,10 @@ export interface OpcionesCorteBalance {
   incluirTopProveedores: boolean
   incluirIndicadores: boolean
   incluirCascada: boolean
+  /** Exporta también las diapositivas cargadas a mano que quedaron sin ningún dato. */
+  incluirVacias: boolean
+  /** "El mes en una página": indicadores y claves del mes después de la portada. */
+  incluirResumen: boolean
   /** Variación (en %) a partir de la cual se resalta una sección en el comparativo. */
   umbralVariacionPct: number
   textoCierre: string
@@ -271,7 +275,9 @@ export interface AnalisisCorteBalance {
 }
 
 // ── Modelo de diapositivas (lo dibujan la vista previa y el PPTX) ───────────
-// Coordenadas en pulgadas sobre una diapositiva de 13,333 × 7,5 (16:9).
+// Coordenadas en pulgadas sobre una diapositiva de 13,333 × 7,5 (16:9). Todo se
+// dibuja con formas y textos (sin tablas ni gráficos nativos) para que se vea
+// igual en PowerPoint, Keynote, Google Slides, Canva o la vista previa de macOS.
 
 export interface CajaModelo {
   x: number
@@ -295,54 +301,29 @@ export interface ElementoTexto extends CajaModelo {
   cursiva?: boolean
   subrayado?: boolean
   alineacion?: 'left' | 'center' | 'right'
-  vertical?: 'top' | 'middle'
+  vertical?: 'top' | 'middle' | 'bottom'
+  /** Separación entre letras en puntos (rótulos en mayúsculas). */
+  espaciado?: number
 }
 
 export interface ElementoForma extends CajaModelo {
   tipo: 'forma'
   color: string
   radio: number
+  figura?: 'rect' | 'elipse'
+  /** 0 = invisible, 1 = opaco (por defecto). */
+  opacidad?: number
 }
 
-export interface CeldaModelo {
-  texto: string
-  negrita?: boolean
-  fondo?: string
-  color?: string
-  tamano?: number
-  colspan?: number
-}
-
-export interface ElementoTabla {
-  tipo: 'tabla'
-  x: number
-  y: number
-  w: number
-  anchos: number[]
-  altos: number[]
-  filas: CeldaModelo[][]
-  tamano: number
-}
-
-export type TipoGraficoModelo = 'torta' | 'dona' | 'barras' | 'barras-apiladas' | 'lineas'
-
-export interface ElementoGrafico extends CajaModelo {
-  tipo: 'grafico'
-  grafico: TipoGraficoModelo
-  titulo: string
-  categorias: string[]
-  series: { nombre: string; valores: number[] }[]
-  colores: string[]
-  formato: 'moneda' | 'numero' | 'porcentaje'
-}
-
-export type ElementoModelo = ElementoTexto | ElementoForma | ElementoTabla | ElementoGrafico
+export type ElementoModelo = ElementoTexto | ElementoForma
 
 export interface DiapositivaModelo {
   id: string
   /** Para la vista previa: "Anexo Egresos · Gastos Fijos" */
   nombre: string
   elementos: ElementoModelo[]
+  /** Color de la franja del título. Las diapositivas que lo tienen llevan pie y número. */
+  franja?: string
 }
 
 /** Todo lo que necesitan los generadores de PPTX y Excel. */

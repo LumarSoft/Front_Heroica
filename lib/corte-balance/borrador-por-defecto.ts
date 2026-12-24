@@ -124,7 +124,8 @@ export function opcionesPorDefecto(sucursalNombre: string, periodo: string): Opc
     subtitulo: sucursalNombre,
     periodo: `Período ${periodo}`,
     colorPrincipal: COLOR_PRINCIPAL_POR_DEFECTO,
-    fuente: 'Inter',
+    // Arial está en cualquier computadora: el archivo se ve igual donde se abra
+    fuente: 'Arial',
     mostrarVacios: 'blanco',
     incluirPortada: true,
     incluirIndice: true,
@@ -139,6 +140,8 @@ export function opcionesPorDefecto(sucursalNombre: string, periodo: string): Opc
     incluirTopProveedores: true,
     incluirIndicadores: true,
     incluirCascada: true,
+    incluirVacias: false,
+    incluirResumen: true,
     umbralVariacionPct: 10,
     textoCierre: 'Gracias',
     firmaCierre: 'Administración',
