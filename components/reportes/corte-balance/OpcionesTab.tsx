@@ -18,9 +18,10 @@ type ClaveBooleana = {
 
 const SWITCHES: { clave: ClaveBooleana; etiqueta: string; ayuda: string }[] = [
   { clave: 'incluirPortada', etiqueta: 'Portada', ayuda: 'Título, sucursal y período' },
+  { clave: 'incluirResumen', etiqueta: 'Resumen ejecutivo', ayuda: 'El mes en una página, con las claves' },
   { clave: 'incluirIndice', etiqueta: 'Índice de contenidos', ayuda: '01 - Anexo Ingresos, 02 - …' },
   { clave: 'incluirSeparadores', etiqueta: 'Separadores', ayuda: 'Una diapositiva con el título antes de cada anexo' },
-  { clave: 'incluirGraficoEgresos', etiqueta: 'Gráfico de torta de egresos', ayuda: 'Editable en PowerPoint' },
+  { clave: 'incluirGraficoEgresos', etiqueta: 'Distribución de egresos', ayuda: 'Ranking de secciones con su peso' },
   { clave: 'incluirBalance', etiqueta: 'Balance mensual', ayuda: 'Ingresos, egresos y resultado' },
   { clave: 'incluirCierre', etiqueta: 'Diapositiva de cierre', ayuda: '"Gracias" + firma' },
   { clave: 'ocultarLineasEnCero', etiqueta: 'Ocultar líneas en $0', ayuda: 'En las tablas de egresos' },
@@ -34,6 +35,11 @@ const SWITCHES: { clave: ClaveBooleana; etiqueta: string; ayuda: string }[] = [
     etiqueta: 'Sumar egresos sin clasificar',
     ayuda: 'Como sección "Otros egresos" (también suma al balance)',
   },
+  {
+    clave: 'incluirVacias',
+    etiqueta: 'Incluir diapositivas sin datos',
+    ayuda: 'Las de carga manual vacías y las secciones en $0',
+  },
 ]
 
 const COLORES = [
@@ -44,7 +50,9 @@ const COLORES = [
   { valor: '#334155', nombre: 'Gris' },
 ]
 
-const FUENTES = ['Inter', 'Arial', 'Calibri', 'Montserrat', 'Poppins']
+const FUENTES = ['Arial', 'Calibri', 'Inter', 'Montserrat', 'Poppins']
+/** Las que vienen con Windows, macOS y PowerPoint: se ven igual en cualquier computadora. */
+const FUENTES_SEGURAS = ['Arial', 'Calibri']
 
 const VACIOS: { value: MostrarVacios; label: string }[] = [
   { value: 'blanco', label: 'En blanco (para completar después)' },
@@ -115,6 +123,11 @@ export function OpcionesTab({ opciones, onChange }: OpcionesTabProps) {
                 ))}
               </SelectContent>
             </Select>
+            {!FUENTES_SEGURAS.includes(opciones.fuente) && (
+              <p className="text-xs text-[#9AA0AC]">
+                {opciones.fuente} solo se ve si está instalada en la computadora que abre el archivo.
+              </p>
+            )}
           </div>
           <div className="space-y-1">
             <Label className={labelClasses}>Valores vacíos</Label>

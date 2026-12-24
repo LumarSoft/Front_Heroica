@@ -62,8 +62,9 @@ export function formatearValor(
   return numeroAR(n, Number.isInteger(n) ? 0 : 2)
 }
 
+/** Sin ningún dato cargado. Si tiene tablas, el texto de arriba es solo una introducción y no cuenta. */
 export function diapositivaVacia(dia: DiapositivaReporte, ctx: ContextoValores): boolean {
-  if (dia.texto.trim()) return false
+  if (dia.tablas.length === 0) return !dia.texto.trim()
   return dia.tablas.every(t =>
     t.filas.every(f => {
       const v = resolverFila(f, ctx)
