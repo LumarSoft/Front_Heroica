@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Image from 'next/image'
 import AppSidebar, { MobileMenuButton } from '@/components/AppSidebar'
 import FloatingProveedores from '@/components/FloatingProveedores'
+import NewYearGreeting from '@/components/NewYearGreeting'
 import { useAuthGuard } from '@/hooks/use-auth-guard'
 import { PageLoadingSpinner } from '@/components/ui/loading-spinner'
 
@@ -34,6 +35,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
 
       <FloatingProveedores />
+      <NewYearGreeting />
     </div>
   )
 }
